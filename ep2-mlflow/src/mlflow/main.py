@@ -9,7 +9,8 @@ from dotenv import load_dotenv
 def eval_matrice(actual, predict):
     rmse = mean_squared_error(actual, predict) ** 0.5
     mae = mean_absolute_error(actual, predict)
-    r2 = r2_score
+    # r2 = r2_score
+    r2 = r2_score(actual, predict)
     return rmse, mae, r2
 
 
@@ -18,11 +19,11 @@ if __name__ == "__main__":
     logger = logging.getLogger(__name__)
 
     load_dotenv(dotenv_path="conf/.env")
-    print(os.getenv("MLFLOW_TRACKING_URI"))
 
     tracking_uri = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:8081")
     mlflow.set_tracking_uri(tracking_uri)
-    mlflow.set_experiment("Diabetes_ElasticNet_v1")
+    print(f"tracking uri", mlflow.get_tracking_uri())
+    # mlflow.set_experiment("Diabetes_ElasticNet_v1")
 
     data_directory_path = "src/mlflow/data"
     data_filename = "diabetes.csv"
@@ -44,28 +45,77 @@ if __name__ == "__main__":
     alpha = 0.5
     l1_ratio = 0.5
 
+    ######################################################
+    # result = mlflow.run(
+    #     ".",
+    #     parameters={"alpha": alpha, "l1_ratio": l1_ratio},
+    #     experiment_name="Diabetes_ElasticNet_v1",
+    # )
+
+    ######################################################
+    # with mlflow.run(run_name="ljc_diabetes"):
+    #     lr = ElasticNet(alpha=alpha, l1_ratio=l1_ratio, random_state=2323)
+    #     lr.fit(train_X, train_Y)
+
+    #     # Calculate Loss Function
+    #     predict = lr.predict(test_X)
+
+    #     (rmse, mae, r2) = eval_matrice(test_Y, predict)
+
+    #     # mlflow.log_param("alpha", alpha)
+    #     # mlflow.log_param("l1_ratio", l1_ratio)
+    #     # mlflow.log_param("rmse", rmse)
+    #     # mlflow.log_param("mae", mae)
+    #     # mlflow.log_param("r2", r2)
+
+    #     mlflow.log_param("alpha", alpha)
+    #     mlflow.log_param("l1_ratio", l1_ratio)
+    #     mlflow.log_metric("rmse", rmse)
+    #     # mlflow.log_metric("r2", r2)
+    #     mlflow.log_param("r2", r2)
+    #     mlflow.log_metric("mae", mae)
+
+    #     mlflow.sklearn.log_model(
+    #         sk_model=lr, artifact_path="model", registered_model_name="DEM"
+    #     )
+    #     print("Done with Python SDK")
+
+    ######################################
+
     with mlflow.start_run():
         lr = ElasticNet(alpha=alpha, l1_ratio=l1_ratio, random_state=2323)
         lr.fit(train_X, train_Y)
 
         # Calculate Loss Function
-        predict = lr.predict(test_X)
+        predicted_qualities = lr.predict(test_X)
 
-        (rmse, mae, r2) = eval_matrice(test_Y, predict)
+        (rmse, mae, r2) = eval_matrice(test_Y, predicted_qualities)
 
+        ###
+        # mlflow.log_param("alpha", alpha)
+        mlflow.log_param("l1_ratio", l1_ratio)
+        mlflow.log_metric("rmse", rmse)
+        mlflow.log_metric("r2", r2)
+        mlflow.log_metric("mae", mae)
+
+        ###
         # mlflow.log_param("alpha", alpha)
         # mlflow.log_param("l1_ratio", l1_ratio)
         # mlflow.log_param("rmse", rmse)
         # mlflow.log_param("mae", mae)
         # mlflow.log_param("r2", r2)
 
-        mlflow.log_param("alpha", alpha)
-        mlflow.log_param("l1_ratio", l1_ratio)
-        mlflow.log_metric("rmse", rmse)
-        mlflow.log_metric("r2", r2)
-        mlflow.log_metric("mae", mae)
+        ###
+        # mlflow.log_param("alpha", alpha)
+        # mlflow.log_param("l1_ratio", l1_ratio)
+        # mlflow.log_metric("rmse", rmse)
+        # # mlflow.log_metric("r2", r2)
+        # mlflow.log_param("r2", r2)
+        # mlflow.log_metric("mae", mae)
+
+        ###### predict = lr.predict(train_X)
 
         mlflow.sklearn.log_model(
             sk_model=lr, artifact_path="model", registered_model_name="DEM"
         )
-        print("None")
+        print("Done with mlflow CLI")
